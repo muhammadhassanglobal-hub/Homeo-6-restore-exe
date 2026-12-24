@@ -1033,7 +1033,7 @@
               <button id="inv-add-btn" class="btn btn-blue" type="button">+ Add New Variant</button>
               <button id="inv-delete-selected-btn" class="btn btn-danger btn-sm hidden" type="button">Delete Selected (0)</button>
               <button id="inv-clear-all-btn" class="btn btn-danger btn-sm" type="button">Clear All Stock</button>
-              <button id="inv-restore-deleted-btn" class="btn btn-primary btn-sm" type="button">Restore Stock (0)</button>
+              <button id="inv-restore-deleted-btn" class="btn btn-primary btn-sm" type="button">Restore</button>
             </div>
           </div>
 
@@ -1419,7 +1419,6 @@
             <button id="backup-download-btn" class="btn btn-ghost btn-sm" type="button">Download Full Backup (.json)</button>
             <button id="backup-restore-btn" class="btn btn-ghost btn-sm" type="button">Restore from File (.json)</button>
             <input type="file" id="backup-restore-file" accept=".json" class="hidden" />
-            <button id="reset-demo-btn" class="btn btn-danger btn-sm" type="button">Reset Demo Data</button>
           </div>
           <div id="cloud-sync-status" style="font-size:12px;color:var(--text-muted);margin-top:8px;">Offline Auto-Save active on this device.</div>
         </div>
@@ -2584,7 +2583,7 @@
         const restoreBtn = $("inv-restore-deleted-btn");
         if (restoreBtn) {
           const archivedCount = DB.products.filter((p) => !p.is_active).length;
-          restoreBtn.textContent = `Restore Stock (${archivedCount})`;
+          restoreBtn.textContent = "Restore";
           restoreBtn.classList.remove("hidden");
         }
       }
@@ -2645,21 +2644,13 @@
       if ($("inv-restore-deleted-btn")) {
         $("inv-restore-deleted-btn").addEventListener("click", () => {
           const archived = DB.products.filter((p) => !p.is_active);
-          if (!archived.length) {
-            openModal(`
-              <div class="modal-header"><h3>Restore Deleted Stock (0 items)</h3><button class="btn btn-ghost btn-sm" data-close-modal type="button">✕</button></div>
-              <p style="font-size:13.5px;color:var(--text-muted);margin:10px 0 14px;">There are currently <strong>0</strong> deleted medicines stored on this device.</p>
-              <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 16px;">If you deleted items on another phone or earlier, tap <strong>Settings → Same Gmail Cloud Sync → Pull Data</strong> or restore your <strong>.json backup file</strong>, then open Restore Stock again.</p>
-              <div class="modal-footer"><button type="button" class="btn btn-primary" data-close-modal>OK</button></div>
-            `, "modal-sm");
-            return;
-          }
+
           const undatedCount = archived.filter((p) => !p.deleted_at).length;
           const uniqueDates = [...new Set(archived.map((p) => p.deleted_at ? String(p.deleted_at).slice(0, 10) : "").filter(Boolean))].sort().reverse();
           const defaultDate = uniqueDates[0] || todayIso(0);
 
           openModal(`
-            <div class="modal-header"><h3>Restore Deleted Stock (${archived.length} items)</h3><button class="btn btn-ghost btn-sm" data-close-modal type="button">✕</button></div>
+            <div class="modal-header"><h3>Restore Deleted Stock</h3><button class="btn btn-ghost btn-sm" data-close-modal type="button">✕</button></div>
             <p style="font-size:13px;color:var(--text-muted);margin:8px 0 12px;">Pick a <strong>Date / Month / Year</strong> below to restore medicines deleted on that date, or restore all deleted stock at once.</p>
             <div class="form-group">
               <label for="restore-date-input">Select Delete Date (Day / Month / Year)</label>
@@ -2671,7 +2662,7 @@
             <div class="modal-footer" style="flex-wrap:wrap;gap:8px;">
               <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
               <button type="button" class="btn btn-accent" id="confirm-restore-date-btn">Restore Selected Date</button>
-              <button type="button" class="btn btn-primary" id="confirm-restore-deleted-btn">Restore ALL (${archived.length})</button>
+              <button type="button" class="btn btn-primary" id="confirm-restore-deleted-btn" ${archived.length === 0 ? "disabled" : ""}>Restore ALL (${archived.length})</button>
             </div>
           `, "modal-sm");
 
@@ -3292,7 +3283,7 @@
         reader.readAsText(file);
       });
 
-      $("reset-demo-btn").addEventListener("click", () => {
+      if ($("reset-demo-btn")) $("reset-demo-btn").addEventListener("click", () => {
         DB = buildDefaultDB();
         persistDB();
         STATE.cart = [];
